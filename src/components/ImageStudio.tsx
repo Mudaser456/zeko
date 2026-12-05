@@ -322,7 +322,9 @@ export function ImageStudio({
               Image Studio
             </h1>
             <p className="mt-0.5 text-xs text-[var(--text-secondary)]">
-              {workingFreeImageModels.length} Working Free · {freeImageModels.length} Total Free · {paidImageModels.length} Paid Image Models
+              {hasApiKey
+                ? `${workingFreeImageModels.length} Working Free · ${freeImageModels.length} Total Free · ${paidImageModels.length} Paid Image Models`
+                : "Connect an API key to fetch available image models"}
             </p>
           </div>
 
@@ -357,109 +359,113 @@ export function ImageStudio({
         <div className="grid gap-6 lg:grid-cols-12">
           {/* Left Column: Models & Prompt Controls */}
           <div className="space-y-4 lg:col-span-5">
-            {/* Working Free Image Models Card */}
-            <div className="rounded-2xl border border-[var(--success)]/30 bg-[var(--success-soft)] p-4">
-              <div className="mb-2 flex items-center justify-between">
-                <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-[var(--success)]">
-                  <CheckCircle2 className="h-4 w-4" />
-                  Working Free Image Models ({workingFreeImageModels.length})
-                </span>
-                <span className="text-[10px] text-[var(--text-secondary)]">
-                  Live tested
-                </span>
-              </div>
-              {workingFreeImageModels.length === 0 ? (
-                <p className="text-xs leading-relaxed text-[var(--text-secondary)]">
-                  Click <strong>Test Working Free Image Models</strong> to find which free image models generate images right now.
-                </p>
-              ) : (
-                <div className="flex flex-wrap gap-1.5">
-                  {workingFreeImageModels.map((m) => (
-                    <button
-                      key={m.uid}
-                      type="button"
-                      onClick={() => onSelectImageUid(m.uid)}
-                      className={`inline-flex items-center gap-1.5 rounded-xl border px-2.5 py-1.5 text-xs font-medium transition ${
-                        effectiveModel?.uid === m.uid
-                          ? "border-[var(--success)] bg-[var(--bg-surface)] text-[var(--success)] shadow-sm"
-                          : "border-[var(--border-subtle)] bg-[var(--bg-surface)]/80 text-[var(--text-primary)]"
-                      }`}
-                    >
-                      <span>{m.name}</span>
-                      <span className="text-[10px] text-[var(--success)]">
-                        {healthMap[m.uid]?.latencyMs
-                          ? `${Math.round((healthMap[m.uid].latencyMs ?? 0) / 1000)}s`
-                          : "OK"}
-                      </span>
-                    </button>
-                  ))}
+            {hasApiKey && (
+              <>
+                {/* Working Free Image Models Card */}
+                <div className="rounded-2xl border border-[var(--success)]/30 bg-[var(--success-soft)] p-4">
+                  <div className="mb-2 flex items-center justify-between">
+                    <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-[var(--success)]">
+                      <CheckCircle2 className="h-4 w-4" />
+                      Working Free Image Models ({workingFreeImageModels.length})
+                    </span>
+                    <span className="text-[10px] text-[var(--text-secondary)]">
+                      Live tested
+                    </span>
+                  </div>
+                  {workingFreeImageModels.length === 0 ? (
+                    <p className="text-xs leading-relaxed text-[var(--text-secondary)]">
+                      Click <strong>Test Working Free Image Models</strong> to find which free image models generate images right now.
+                    </p>
+                  ) : (
+                    <div className="flex flex-wrap gap-1.5">
+                      {workingFreeImageModels.map((m) => (
+                        <button
+                          key={m.uid}
+                          type="button"
+                          onClick={() => onSelectImageUid(m.uid)}
+                          className={`inline-flex items-center gap-1.5 rounded-xl border px-2.5 py-1.5 text-xs font-medium transition ${
+                            effectiveModel?.uid === m.uid
+                              ? "border-[var(--success)] bg-[var(--bg-surface)] text-[var(--success)] shadow-sm"
+                              : "border-[var(--border-subtle)] bg-[var(--bg-surface)]/80 text-[var(--text-primary)]"
+                          }`}
+                        >
+                          <span>{m.name}</span>
+                          <span className="text-[10px] text-[var(--success)]">
+                            {healthMap[m.uid]?.latencyMs
+                              ? `${Math.round((healthMap[m.uid].latencyMs ?? 0) / 1000)}s`
+                              : "OK"}
+                          </span>
+                        </button>
+                      ))}
+                    </div>
+                  )}
                 </div>
-              )}
-            </div>
 
-            {/* Free vs Paid List Summary */}
-            <div className="rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-4">
-              <div className="mb-2 flex items-center justify-between">
-                <span className="text-xs font-semibold text-[var(--text-primary)]">
-                  Available Catalog ({freeImageModels.length} Free · {paidImageModels.length} Paid)
-                </span>
-                {freeOnly && (
-                  <button
-                    type="button"
-                    onClick={onUnlockPaidModels}
-                    className="inline-flex items-center gap-1 text-[11px] font-semibold text-[var(--warning)] hover:underline"
-                  >
-                    <Unlock className="h-3 w-3" />
-                    Unlock Paid
-                  </button>
-                )}
-              </div>
-              <div className="max-h-32 space-y-1 overflow-y-auto pr-1 text-xs">
-                {(freeOnly ? freeImageModels : allImageModels)
-                  .slice(0, 15)
-                  .map((m) => {
-                    const h = healthMap[m.uid];
-                    return (
+                {/* Free vs Paid List Summary */}
+                <div className="rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-4">
+                  <div className="mb-2 flex items-center justify-between">
+                    <span className="text-xs font-semibold text-[var(--text-primary)]">
+                      Available Catalog ({freeImageModels.length} Free · {paidImageModels.length} Paid)
+                    </span>
+                    {freeOnly && (
                       <button
-                        key={m.uid}
                         type="button"
-                        onClick={() => onSelectImageUid(m.uid)}
-                        className={`flex w-full items-center justify-between rounded-lg px-2.5 py-1.5 text-left transition ${
-                          effectiveModel?.uid === m.uid
-                            ? "bg-[var(--accent-soft)] font-medium text-[var(--accent)]"
-                            : "text-[var(--text-secondary)] hover:bg-[var(--bg-subtle)]"
-                        }`}
+                        onClick={onUnlockPaidModels}
+                        className="inline-flex items-center gap-1 text-[11px] font-semibold text-[var(--warning)] hover:underline"
                       >
-                        <span className="truncate">
-                          [{m.providerLabel}] {m.name}
-                        </span>
-                        <span className="ml-2 flex shrink-0 items-center gap-1.5">
-                          {h?.state === "healthy" && (
-                            <CheckCircle2 className="h-3 w-3 text-[var(--success)]" />
-                          )}
-                          {h?.state === "rate_limited" && (
-                            <AlertTriangle className="h-3 w-3 text-[var(--warning)]" />
-                          )}
-                          {h?.state === "error" && (
-                            <XCircle className="h-3 w-3 text-[var(--danger)]" />
-                          )}
-                          <span
-                            className={`rounded px-1.5 py-0.5 text-[10px] font-semibold ${
-                              m.isFree
-                                ? "bg-[var(--success-soft)] text-[var(--success)]"
-                                : "bg-[var(--warning-soft)] text-[var(--warning)]"
+                        <Unlock className="h-3 w-3" />
+                        Unlock Paid
+                      </button>
+                    )}
+                  </div>
+                  <div className="max-h-32 space-y-1 overflow-y-auto pr-1 text-xs">
+                    {(freeOnly ? freeImageModels : allImageModels)
+                      .slice(0, 15)
+                      .map((m) => {
+                        const h = healthMap[m.uid];
+                        return (
+                          <button
+                            key={m.uid}
+                            type="button"
+                            onClick={() => onSelectImageUid(m.uid)}
+                            className={`flex w-full items-center justify-between rounded-lg px-2.5 py-1.5 text-left transition ${
+                              effectiveModel?.uid === m.uid
+                                ? "bg-[var(--accent-soft)] font-medium text-[var(--accent)]"
+                                : "text-[var(--text-secondary)] hover:bg-[var(--bg-subtle)]"
                             }`}
                           >
-                            {m.isFree
-                              ? "FREE"
-                              : formatCostPer1M(m.promptCostPer1M)}
-                          </span>
-                        </span>
-                      </button>
-                    );
-                  })}
-              </div>
-            </div>
+                            <span className="truncate">
+                              [{m.providerLabel}] {m.name}
+                            </span>
+                            <span className="ml-2 flex shrink-0 items-center gap-1.5">
+                              {h?.state === "healthy" && (
+                                <CheckCircle2 className="h-3 w-3 text-[var(--success)]" />
+                              )}
+                              {h?.state === "rate_limited" && (
+                                <AlertTriangle className="h-3 w-3 text-[var(--warning)]" />
+                              )}
+                              {h?.state === "error" && (
+                                <XCircle className="h-3 w-3 text-[var(--danger)]" />
+                              )}
+                              <span
+                                className={`rounded px-1.5 py-0.5 text-[10px] font-semibold ${
+                                  m.isFree
+                                    ? "bg-[var(--success-soft)] text-[var(--success)]"
+                                    : "bg-[var(--warning-soft)] text-[var(--warning)]"
+                                }`}
+                              >
+                                {m.isFree
+                                  ? "FREE"
+                                  : formatCostPer1M(m.promptCostPer1M)}
+                              </span>
+                            </span>
+                          </button>
+                        );
+                      })}
+                  </div>
+                </div>
+              </>
+            )}
 
             {/* Prompt Form */}
             {!hasApiKey ? (

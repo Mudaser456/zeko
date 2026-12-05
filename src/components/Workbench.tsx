@@ -365,6 +365,15 @@ export function Workbench() {
   }, []);
 
   const fetchAllProviderModels = useCallback(async (keys: ApiKeySlot[]) => {
+    if (keys.length === 0) {
+      setModels([]);
+      setSelectedModelUid(null);
+      setSelectedImageUid(null);
+      setModelsError(null);
+      setIsLoadingModels(false);
+      return;
+    }
+
     setIsLoadingModels(true);
     setModelsError(null);
 
@@ -375,25 +384,13 @@ export function Workbench() {
         key?: string;
         keySlotId?: string;
         billingMode: BillingTierPreference;
-      }> = [];
-
-      for (const slot of keys) {
-        requests.push({
-          provider: slot.provider,
-          baseUrl: slot.baseUrl,
-          key: slot.key,
-          keySlotId: slot.id,
-          billingMode: slot.billingMode,
-        });
-      }
-
-      if (!keys.some((k) => k.provider === "openrouter")) {
-        requests.push({
-          provider: "openrouter",
-          baseUrl: PROVIDER_PRESETS.openrouter.baseUrl,
-          billingMode: "auto",
-        });
-      }
+      }> = keys.map((slot) => ({
+        provider: slot.provider,
+        baseUrl: slot.baseUrl,
+        key: slot.key,
+        keySlotId: slot.id,
+        billingMode: slot.billingMode,
+      }));
 
       const results = await Promise.allSettled(
         requests.map(async (req) => {

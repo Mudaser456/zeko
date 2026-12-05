@@ -363,123 +363,128 @@ export function ModelsDirectoryView({
           </div>
         </div>
 
-        {!hasAnyConnectedKey && (
-          <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-4">
-            <p className="text-xs text-[var(--text-secondary)]">
-              Connect an API key (OpenRouter, Gemini, Groq, Hugging Face, or custom) so Zeko can test working models and run prompts.
+        {!hasAnyConnectedKey ? (
+          <div className="rounded-3xl border border-dashed border-[var(--border-subtle)] bg-[var(--bg-surface)] p-10 text-center">
+            <h2 className="text-base font-semibold text-[var(--text-primary)]">
+              No API Key Connected
+            </h2>
+            <p className="mx-auto mt-1.5 max-w-md text-xs leading-relaxed text-[var(--text-secondary)]">
+              Models stay hidden until you integrate an API key. Connect OpenRouter, Google Gemini, Groq, Hugging Face, OpenAI, or a custom endpoint in Keys to fetch your Free &amp; Paid models.
             </p>
             <button
               type="button"
               onClick={onGoToProviders}
-              className="inline-flex h-8 items-center rounded-xl bg-[var(--accent)] px-3.5 text-xs font-semibold text-[var(--accent-fg)] hover:bg-[var(--accent-hover)]"
+              className="mt-5 inline-flex h-9 items-center rounded-xl bg-[var(--accent)] px-5 text-xs font-semibold text-[var(--accent-fg)] hover:bg-[var(--accent-hover)]"
             >
-              Add API Key
+              Connect API Key
             </button>
           </div>
+        ) : (
+          <>
+            {mode === "paid" && freeOnly && (
+              <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[var(--warning)]/30 bg-[var(--warning-soft)] p-4">
+                <p className="text-xs text-[var(--warning)]">
+                  <strong>Free Guard</strong> is ON. Selecting any Paid model will unlock Paid access, or unlock it now.
+                </p>
+                <button
+                  type="button"
+                  onClick={onUnlockPaidModels}
+                  className="inline-flex h-8 items-center gap-1.5 rounded-xl bg-[var(--warning)] px-3.5 text-xs font-semibold text-white"
+                >
+                  <Unlock className="h-3.5 w-3.5" />
+                  Unlock Paid Models
+                </button>
+              </div>
+            )}
+
+            {/* Filter Bar */}
+            <div className="flex flex-wrap items-center gap-2.5 rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-3">
+              <div className="relative min-w-[220px] flex-1">
+                <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[var(--text-muted)]" />
+                <input
+                  type="text"
+                  value={search}
+                  onChange={(e) => setSearch(e.target.value)}
+                  placeholder="Search models by name, ID, or provider..."
+                  className="h-9 w-full rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-app)] pl-9 pr-3 text-xs text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:border-[var(--accent)] focus:outline-none"
+                />
+              </div>
+
+              <CustomSelect
+                value={providerFilter}
+                onChange={setProviderFilter}
+                ariaLabel="Filter by provider"
+                className="w-44 shrink-0"
+                buttonClassName="h-9 bg-[var(--bg-app)] px-3 text-xs font-medium"
+                options={[
+                  { value: "all", label: "All Providers" },
+                  ...providersAvailable.map(([id, label]) => ({
+                    value: id,
+                    label,
+                  })),
+                ]}
+              />
+
+              <div className="flex flex-wrap items-center gap-1.5">
+                {(
+                  [
+                    { id: "all", label: "All" },
+                    { id: "text", label: "Chat" },
+                    { id: "vision", label: "Vision" },
+                    { id: "audioInput", label: "Voice/Audio" },
+                    { id: "imageGen", label: "Image Gen" },
+                    { id: "reasoning", label: "Reasoning" },
+                    { id: "tools", label: "Tools" },
+                  ] as Array<{ id: DirectoryCapFilter; label: string }>
+                ).map((chip) => (
+                  <button
+                    key={chip.id}
+                    type="button"
+                    onClick={() => setCapFilter(chip.id)}
+                    className={`inline-flex h-9 items-center rounded-xl px-3 text-xs font-medium transition ${
+                      capFilter === chip.id
+                        ? "bg-[var(--accent-soft)] text-[var(--accent)] ring-1 ring-[var(--accent)]/40"
+                        : "bg-[var(--bg-app)] text-[var(--text-secondary)] hover:bg-[var(--bg-subtle)] hover:text-[var(--text-primary)]"
+                    }`}
+                  >
+                    {chip.label}
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            {/* Section 1: Working & Tested Models */}
+            {workingModels.length > 0 && (
+              <div className="space-y-3">
+                <div className="flex items-center gap-2 text-sm font-semibold text-[var(--success)]">
+                  <CheckCircle2 className="h-4 w-4" />
+                  Working Right Now ({workingModels.length})
+                </div>
+                <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+                  {workingModels.map(renderModelCard)}
+                </div>
+              </div>
+            )}
+
+            {/* Section 2: All Remaining Models */}
+            <div className="space-y-3">
+              <div className="text-sm font-semibold text-[var(--text-primary)]">
+                {workingModels.length > 0
+                  ? `Other ${mode === "free" ? "Free" : "Paid"} Models (${otherModels.length})`
+                  : `${mode === "free" ? "All Free" : "All Paid"} Models (${otherModels.length})`}
+              </div>
+              {otherModels.length === 0 && workingModels.length === 0 ? (
+                <div className="rounded-2xl border border-dashed border-[var(--border-subtle)] p-10 text-center text-sm text-[var(--text-muted)]">
+                  No {mode} models match your filters.
+                </div>
+              ) : (
+                <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+                  {otherModels.map(renderModelCard)}
+                </div>
+              )}
+            </div>
+          </>
         )}
-
-        {mode === "paid" && freeOnly && (
-          <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[var(--warning)]/30 bg-[var(--warning-soft)] p-4">
-            <p className="text-xs text-[var(--warning)]">
-              <strong>Free Guard</strong> is ON. Selecting any Paid model will unlock Paid access, or unlock it now.
-            </p>
-            <button
-              type="button"
-              onClick={onUnlockPaidModels}
-              className="inline-flex h-8 items-center gap-1.5 rounded-xl bg-[var(--warning)] px-3.5 text-xs font-semibold text-white"
-            >
-              <Unlock className="h-3.5 w-3.5" />
-              Unlock Paid Models
-            </button>
-          </div>
-        )}
-
-        {/* Filter Bar */}
-        <div className="flex flex-wrap items-center gap-2.5 rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-3">
-          <div className="relative min-w-[220px] flex-1">
-            <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[var(--text-muted)]" />
-            <input
-              type="text"
-              value={search}
-              onChange={(e) => setSearch(e.target.value)}
-              placeholder="Search models by name, ID, or provider..."
-              className="h-9 w-full rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-app)] pl-9 pr-3 text-xs text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:border-[var(--accent)] focus:outline-none"
-            />
-          </div>
-
-          <CustomSelect
-            value={providerFilter}
-            onChange={setProviderFilter}
-            ariaLabel="Filter by provider"
-            className="w-44 shrink-0"
-            buttonClassName="h-9 bg-[var(--bg-app)] px-3 text-xs font-medium"
-            options={[
-              { value: "all", label: "All Providers" },
-              ...providersAvailable.map(([id, label]) => ({
-                value: id,
-                label,
-              })),
-            ]}
-          />
-
-          <div className="flex flex-wrap items-center gap-1.5">
-            {(
-              [
-                { id: "all", label: "All" },
-                { id: "text", label: "Chat" },
-                { id: "vision", label: "Vision" },
-                { id: "audioInput", label: "Voice/Audio" },
-                { id: "imageGen", label: "Image Gen" },
-                { id: "reasoning", label: "Reasoning" },
-                { id: "tools", label: "Tools" },
-              ] as Array<{ id: DirectoryCapFilter; label: string }>
-            ).map((chip) => (
-              <button
-                key={chip.id}
-                type="button"
-                onClick={() => setCapFilter(chip.id)}
-                className={`inline-flex h-9 items-center rounded-xl px-3 text-xs font-medium transition ${
-                  capFilter === chip.id
-                    ? "bg-[var(--accent-soft)] text-[var(--accent)] ring-1 ring-[var(--accent)]/40"
-                    : "bg-[var(--bg-app)] text-[var(--text-secondary)] hover:bg-[var(--bg-subtle)] hover:text-[var(--text-primary)]"
-                }`}
-              >
-                {chip.label}
-              </button>
-            ))}
-          </div>
-        </div>
-
-        {/* Section 1: Working & Tested Models */}
-        {workingModels.length > 0 && (
-          <div className="space-y-3">
-            <div className="flex items-center gap-2 text-sm font-semibold text-[var(--success)]">
-              <CheckCircle2 className="h-4 w-4" />
-              Working Right Now ({workingModels.length})
-            </div>
-            <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-              {workingModels.map(renderModelCard)}
-            </div>
-          </div>
-        )}
-
-        {/* Section 2: All Remaining Models */}
-        <div className="space-y-3">
-          <div className="text-sm font-semibold text-[var(--text-primary)]">
-            {workingModels.length > 0
-              ? `Other ${mode === "free" ? "Free" : "Paid"} Models (${otherModels.length})`
-              : `${mode === "free" ? "All Free" : "All Paid"} Models (${otherModels.length})`}
-          </div>
-          {otherModels.length === 0 && workingModels.length === 0 ? (
-            <div className="rounded-2xl border border-dashed border-[var(--border-subtle)] p-10 text-center text-sm text-[var(--text-muted)]">
-              No {mode} models match your filters.
-            </div>
-          ) : (
-            <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-              {otherModels.map(renderModelCard)}
-            </div>
-          )}
-        </div>
       </div>
     </div>
   );

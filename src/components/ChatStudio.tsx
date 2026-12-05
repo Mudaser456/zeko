@@ -712,48 +712,61 @@ export function ChatStudio({
             {/* Bottom Composer Toolbar */}
             <div className="mt-2 flex flex-wrap items-center justify-between gap-2 border-t border-[var(--border-subtle)] pt-2">
               <div className="flex items-center gap-2">
-                <CustomSelect
-                  value={selectedModel?.uid ?? ""}
-                  onChange={onSelectModelUid}
-                  placeholder="Select model..."
-                  ariaLabel="Active model"
-                  className="w-56 sm:w-64"
-                  buttonClassName="h-8 bg-[var(--bg-app)] px-2.5 text-xs font-medium"
-                  menuClassName="bottom-full top-auto mb-1.5 mt-0 w-80"
-                  leftAdornment={
-                    <span
-                      className={`h-2 w-2 shrink-0 rounded-full ${
-                        selectedHealth?.state === "healthy"
-                          ? "bg-[var(--success)]"
-                          : selectedHealth?.state === "rate_limited"
-                            ? "bg-[var(--warning)]"
-                            : selectedHealth?.state === "error"
-                              ? "bg-[var(--danger)]"
-                              : "bg-[var(--text-muted)]"
-                      }`}
+                {hasApiKey && quickSwitchModels.length > 0 ? (
+                  <>
+                    <CustomSelect
+                      value={selectedModel?.uid ?? ""}
+                      onChange={onSelectModelUid}
+                      placeholder="Select model..."
+                      ariaLabel="Active model"
+                      className="w-56 sm:w-64"
+                      buttonClassName="h-8 bg-[var(--bg-app)] px-2.5 text-xs font-medium"
+                      menuClassName="bottom-full top-auto mb-1.5 mt-0 w-80"
+                      leftAdornment={
+                        <span
+                          className={`h-2 w-2 shrink-0 rounded-full ${
+                            selectedHealth?.state === "healthy"
+                              ? "bg-[var(--success)]"
+                              : selectedHealth?.state === "rate_limited"
+                                ? "bg-[var(--warning)]"
+                                : selectedHealth?.state === "error"
+                                  ? "bg-[var(--danger)]"
+                                  : "bg-[var(--text-muted)]"
+                          }`}
+                        />
+                      }
+                      options={quickSwitchModels.map((m) => {
+                        const h = healthMap[m.uid];
+                        const mark = h?.state === "healthy" ? "✓ " : "";
+                        return {
+                          value: m.uid,
+                          label: `${mark}[${m.providerLabel}] ${m.name} (${m.isFree ? "FREE" : "PAID"})`,
+                        };
+                      })}
                     />
-                  }
-                  options={quickSwitchModels.map((m) => {
-                    const h = healthMap[m.uid];
-                    const mark = h?.state === "healthy" ? "✓ " : "";
-                    return {
-                      value: m.uid,
-                      label: `${mark}[${m.providerLabel}] ${m.name} (${m.isFree ? "FREE" : "PAID"})`,
-                    };
-                  })}
-                />
 
-                {selectedModel?.capabilities.vision && (
-                  <span className="hidden items-center gap-1 rounded-lg bg-[var(--secondary-soft)] px-2 py-1 text-[10px] font-semibold text-[var(--secondary)] sm:inline-flex">
-                    <Eye className="h-3 w-3" />
-                    Vision
-                  </span>
-                )}
-                {selectedModel?.capabilities.audioInput && (
-                  <span className="hidden items-center gap-1 rounded-lg bg-[var(--accent-soft)] px-2 py-1 text-[10px] font-semibold text-[var(--accent)] sm:inline-flex">
-                    <AudioLines className="h-3 w-3" />
-                    Audio
-                  </span>
+                    {selectedModel?.capabilities.vision && (
+                      <span className="hidden items-center gap-1 rounded-lg bg-[var(--secondary-soft)] px-2 py-1 text-[10px] font-semibold text-[var(--secondary)] sm:inline-flex">
+                        <Eye className="h-3 w-3" />
+                        Vision
+                      </span>
+                    )}
+                    {selectedModel?.capabilities.audioInput && (
+                      <span className="hidden items-center gap-1 rounded-lg bg-[var(--accent-soft)] px-2 py-1 text-[10px] font-semibold text-[var(--accent)] sm:inline-flex">
+                        <AudioLines className="h-3 w-3" />
+                        Audio
+                      </span>
+                    )}
+                  </>
+                ) : (
+                  <button
+                    type="button"
+                    onClick={onGoToProviders}
+                    className="inline-flex h-8 items-center gap-1.5 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-app)] px-3 text-xs font-medium text-[var(--text-secondary)] transition hover:border-[var(--accent)] hover:text-[var(--accent)]"
+                  >
+                    <KeyRound className="h-3.5 w-3.5" />
+                    Connect API key to load models
+                  </button>
                 )}
               </div>
 
